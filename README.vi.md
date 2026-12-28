@@ -1,6 +1,6 @@
 # 🧠 Agent Brain Hub
 
-[English](README.md) · **Tiếng Việt**
+[English](README.md) · **Tiếng Việt** · [日本語](README.ja.md)
 
 [![CI](https://github.com/leluong141996-dev/Agent-Brain-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/leluong141996-dev/Agent-Brain-Hub/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/leluong141996-dev/Agent-Brain-Hub)](https://github.com/leluong141996-dev/Agent-Brain-Hub/releases/latest)
