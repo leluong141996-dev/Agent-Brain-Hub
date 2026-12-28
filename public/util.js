@@ -55,6 +55,18 @@ export const LOCALES = { vi: 'vi-VN', en: 'en-GB', ja: 'ja-JP' };
 export const fmtDate = (ts, lang) => (ts ? new Date(ts).toLocaleDateString(LOCALES[lang]) : '∞');
 export const fmtTime = (ts, lang) => new Date(ts).toLocaleTimeString(LOCALES[lang], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
+// Return 'focus', a one-based picker number, or null to leave the key alone.
+export function chatShortcut(e, input) {
+  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.getModifierState?.('AltGraph')) return null;
+  const editing = e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+  if (!e.altKey) return e.key === '/' && !editing ? 'focus' : null;
+  if (e.shiftKey || (editing && e.target !== input)) return null;
+
+  // Option can turn a number into a symbol, e.g. Option+2 produces ™ on macOS.
+  const digit = e.code?.match(/^Digit([1-9])$/)?.[1] ?? e.key;
+  return /^[1-9]$/.test(digit) ? Number(digit) : null;
+}
+
 // Shared page header for the non-brain views.
 export function pageHead(iconHtml, title, sub, actions = '') {
   return `<header class="page-head">
