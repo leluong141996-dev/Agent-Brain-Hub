@@ -1,7 +1,7 @@
 // Agent Brain Hub — app shell (navigation, theme, language, menus) and the
 // Live brain view. The Agents, Value and Audit views live in ./views/.
 import { BrainMap, REGIONS, tx } from './brain.js';
-import { $, $$, esc, api, eventsUrl, fmtDate, toast } from './util.js';
+import { $, $$, esc, api, eventsUrl, fmtDate, toast, chatShortcut } from './util.js';
 import { icon, hydrateIcons, avatar } from './icons.js';
 import { LANGS, SCENARIOS, t, lang, loadLang, setCurrentLang } from './i18n.js';
 import * as agentsView from './views/agents.js';
@@ -52,7 +52,9 @@ function applyTheme(opt) {
   $$('#themeSwitch button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeOpt === opt)));
 }
 
-// ======================= Menus (popovers) =======================
+// ======================= Menus and shortcuts =======================
+const input = $('#input');
+
 function closeMenus(except) {
   $$('.popover').forEach((p) => {
     if (p !== except) p.hidden = true;
@@ -73,9 +75,24 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-act=menu]')) $('#nav').classList.add('open');
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
+  if (e.key === 'Escape' && !e.isComposing) {
     closeMenus();
     $('#nav').classList.remove('open');
+  }
+  if (ui.view === 'brain' && ui.snap && (e.key === '/' || e.altKey) && !$('#dialog').open) {
+    const shortcut = chatShortcut(e, input);
+    if (shortcut === 'focus' && agentById(ui.agentId)?.kind !== 'external') {
+      e.preventDefault();
+      closeMenus();
+      $('#nav').classList.remove('open');
+      input.focus();
+    } else if (typeof shortcut === 'number') {
+      const agent = ui.snap.agents[shortcut - 1];
+      if (agent) {
+        e.preventDefault();
+        selectAgent(agent.id);
+      }
+    }
   }
   const pop = e.target.closest?.('.popover');
   if (pop && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -96,6 +113,7 @@ function applyStaticI18n() {
     el.setAttribute('aria-label', t(el.dataset.i18nTitle));
   });
   $$('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  input.title = $('#agentPicker').title = t('chat_shortcuts');
   $('#langCurrent').textContent = LANGS.find((l) => l.code === lang()).native;
   $('#langMenu').innerHTML = LANGS.map(
     (l) => `<button type="button" role="menuitemradio" class="lang-item" aria-checked="${l.code === lang()}" data-lang="${l.code}" lang="${l.code}">
@@ -370,7 +388,7 @@ function renderChatHead() {
       ${x.id === ui.agentId ? `<span class="check">${icon('check')}</span>` : ''}</button>`)
     .join('');
   $('#composer').classList.toggle('disabled', ext);
-  $('#input').placeholder = t('input_ph', { name: a?.name || '' });
+  input.placeholder = t('input_ph', { name: a?.name || '' });
   const note = $('#composerNote');
   note.hidden = !ext;
   if (ext) note.innerHTML = `${icon('info', 14)}<span>${esc(t('connected_no_chat', { name: a.name }))}</span>`;
@@ -794,13 +812,18 @@ $('#langMenu').addEventListener('click', (e) => {
 });
 $$('#themeSwitch button').forEach((b) => (b.onclick = () => applyTheme(b.dataset.themeOpt)));
 
+function selectAgent(id) {
+  ui.agentId = id;
+  closeMenus();
+  $('#nav').classList.remove('open');
+  renderChatHead();
+  const target = agentById(id)?.kind === 'external' ? $('#agentPicker') : input;
+  target.focus();
+}
+
 $('#agentMenu').addEventListener('click', (e) => {
   const b = e.target.closest('[data-agent]');
-  if (!b) return;
-  ui.agentId = b.dataset.agent;
-  closeMenus();
-  renderChatHead();
-  $('#input').focus();
+  if (b) selectAgent(b.dataset.agent);
 });
 $('#promptMenu').addEventListener('click', (e) => {
   const b = e.target.closest('[data-i]');
@@ -846,7 +869,6 @@ $('#tabs').addEventListener('click', (e) => {
   renderTab();
 });
 
-const input = $('#input');
 const autosize = () => {
   input.style.height = 'auto';
   input.style.height = `${Math.min(140, input.scrollHeight)}px`;
